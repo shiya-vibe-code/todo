@@ -1,122 +1,419 @@
-
-var data = (localStorage.getItem('todoList')) ? JSON.parse(localStorage.getItem('todoList')):{
-  todo: [],
-  completed: []
+// Data structure with three columns
+var data = (localStorage.getItem('todoList')) ? JSON.parse(localStorage.getItem('todoList')) : {
+  todo: [],      // Default column
+  ongoing: [],   // Ongoing column
+  completed: []  // Done column
 };
 
-// Remove and complete icons in SVG format
-var removeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect class="noFill" width="22" height="22"/><g><g><path class="fill" d="M16.1,3.6h-1.9V3.3c0-1.3-1-2.3-2.3-2.3h-1.7C8.9,1,7.8,2,7.8,3.3v0.2H5.9c-1.3,0-2.3,1-2.3,2.3v1.3c0,0.5,0.4,0.9,0.9,1v10.5c0,1.3,1,2.3,2.3,2.3h8.5c1.3,0,2.3-1,2.3-2.3V8.2c0.5-0.1,0.9-0.5,0.9-1V5.9C18.4,4.6,17.4,3.6,16.1,3.6z M9.1,3.3c0-0.6,0.5-1.1,1.1-1.1h1.7c0.6,0,1.1,0.5,1.1,1.1v0.2H9.1V3.3z M16.3,18.7c0,0.6-0.5,1.1-1.1,1.1H6.7c-0.6,0-1.1-0.5-1.1-1.1V8.2h10.6V18.7z M17.2,7H4.8V5.9c0-0.6,0.5-1.1,1.1-1.1h10.2c0.6,0,1.1,0.5,1.1,1.1V7z"/></g><g><g><path class="fill" d="M11,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6s0.6,0.3,0.6,0.6v6.8C11.6,17.7,11.4,18,11,18z"/></g><g><path class="fill" d="M8,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C8.7,17.7,8.4,18,8,18z"/></g><g><path class="fill" d="M14,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C14.6,17.7,14.3,18,14,18z"/></g></g></g></svg>';
-var completeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect y="0" class="noFill" width="22" height="22"/><g><path class="fill" d="M9.7,14.4L9.7,14.4c-0.2,0-0.4-0.1-0.5-0.2l-2.7-2.7c-0.3-0.3-0.3-0.8,0-1.1s0.8-0.3,1.1,0l2.1,2.1l4.8-4.8c0.3-0.3,0.8-0.3,1.1,0s0.3,0.8,0,1.1l-5.3,5.3C10.1,14.3,9.9,14.4,9.7,14.4z"/></g></svg>';
+// Ensure all columns exist (for backward compatibility)
+if (!data.ongoing) data.ongoing = [];
 
+var currentEditId = null;
+var currentEditColumn = null;
+var draggedItem = null;
+var draggedFromColumn = null;
+
+// Initialize
 renderTodoList();
+updateCounts();
 
-// User clicked on the add button
-// If there is any text inside the item field, add that text to the todo list
+// Event Listeners
 document.getElementById('add').addEventListener('click', function() {
   var value = document.getElementById('item').value;
-  if (value) {
+  if (value.trim()) {
     addItem(value);
   }
 });
 
-document.getElementById('item').addEventListener('keydown', function (e) {
+document.getElementById('item').addEventListener('keydown', function(e) {
   var value = this.value;
-  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && value) {
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && value.trim()) {
     addItem(value);
   }
 });
 
-function addItem (value) {
-  addItemToDOM(value);
-  document.getElementById('item').value = '';
+// Search functionality
+document.getElementById('search').addEventListener('input', function() {
+  filterTasks();
+});
 
+// Filter functionality
+document.getElementById('filter').addEventListener('change', function() {
+  filterTasks();
+});
+
+// Select All button
+document.getElementById('select-all').addEventListener('click', function() {
+  var allCards = document.querySelectorAll('.task-card');
+  var selectedCards = document.querySelectorAll('.task-card.selected');
+  var allSelected = selectedCards.length === allCards.length && allCards.length > 0;
+  
+  allCards.forEach(function(card) {
+    var checkbox = card.querySelector('.task-checkbox');
+    if (allSelected) {
+      card.classList.remove('selected');
+      if (checkbox) checkbox.checked = false;
+    } else {
+      card.classList.add('selected');
+      if (checkbox) checkbox.checked = true;
+    }
+  });
+});
+
+// Batch Delete button
+document.getElementById('batch-delete').addEventListener('click', function() {
+  var selectedCards = document.querySelectorAll('.task-card.selected');
+  if (selectedCards.length === 0) {
+    alert('Please select at least one task to delete');
+    return;
+  }
+  
+  if (confirm('Are you sure you want to delete ' + selectedCards.length + ' selected tasks?')) {
+    selectedCards.forEach(function(card) {
+      var column = card.closest('.todo').id;
+      var value = card.querySelector('.task-content').textContent;
+      
+      // Remove from data
+      var index = data[column].indexOf(value);
+      if (index > -1) {
+        data[column].splice(index, 1);
+      }
+      
+      // Remove from DOM
+      card.remove();
+    });
+    
+    dataObjectUpdated();
+    updateCounts();
+  }
+});
+
+// Modal event listeners
+document.getElementById('edit-cancel').addEventListener('click', closeModal);
+document.getElementById('edit-save').addEventListener('click', saveEdit);
+document.getElementById('edit-input').addEventListener('keydown', function(e) {
+  if (e.code === 'Enter') {
+    saveEdit();
+  }
+});
+
+document.getElementById('edit-modal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeModal();
+  }
+});
+
+// Add new item
+function addItem(value) {
+  addItemToDOM(value, 'todo');
+  document.getElementById('item').value = '';
   data.todo.push(value);
   dataObjectUpdated();
+  updateCounts();
+  lucide.createIcons();
 }
 
+// Render all tasks
 function renderTodoList() {
-  if (!data.todo.length && !data.completed.length) return;
-
+  // Clear all columns
+  document.getElementById('todo').innerHTML = '';
+  document.getElementById('ongoing').innerHTML = '';
+  document.getElementById('completed').innerHTML = '';
+  
+  // Render default column
   for (var i = 0; i < data.todo.length; i++) {
-    var value = data.todo[i];
-    addItemToDOM(value);
+    addItemToDOM(data.todo[i], 'todo');
   }
-
-  for (var j = 0; j < data.completed.length; j++) {
-    var value = data.completed[j];
-    addItemToDOM(value, true);
+  
+  // Render ongoing column
+  for (var i = 0; i < data.ongoing.length; i++) {
+    addItemToDOM(data.ongoing[i], 'ongoing');
   }
+  
+  // Render completed column
+  for (var i = 0; i < data.completed.length; i++) {
+    addItemToDOM(data.completed[i], 'completed', true);
+  }
+  
+  lucide.createIcons();
 }
 
+// Update task counts
+function updateCounts() {
+  document.getElementById('count-default').textContent = data.todo.length;
+  document.getElementById('count-ongoing').textContent = data.ongoing.length;
+  document.getElementById('count-done').textContent = data.completed.length;
+}
+
+// Save to localStorage
 function dataObjectUpdated() {
   localStorage.setItem('todoList', JSON.stringify(data));
+  updateCounts();
 }
 
+// Filter tasks based on search and filter
+function filterTasks() {
+  var searchTerm = document.getElementById('search').value.toLowerCase();
+  var filterValue = document.getElementById('filter').value;
+  
+  var columns = ['todo', 'ongoing', 'completed'];
+  
+  columns.forEach(function(column) {
+    var container = document.getElementById(column);
+    var cards = container.querySelectorAll('.task-card');
+    
+    cards.forEach(function(card) {
+      var content = card.querySelector('.task-content').textContent.toLowerCase();
+      var matchesSearch = content.includes(searchTerm);
+      var matchesFilter = filterValue === 'all' || 
+                          (filterValue === 'default' && column === 'todo') ||
+                          (filterValue === 'ongoing' && column === 'ongoing') ||
+                          (filterValue === 'done' && column === 'completed');
+      
+      if (matchesSearch && matchesFilter) {
+        card.style.display = 'block';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+}
+
+// Remove single item
 function removeItem() {
-  var item = this.parentNode.parentNode;
-  var parent = item.parentNode;
-  var id = parent.id;
-  var value = item.innerText;
-
-  if (id === 'todo') {
-    data.todo.splice(data.todo.indexOf(value), 1);
-  } else {
-    data.completed.splice(data.completed.indexOf(value), 1);
+  var card = this.closest('.task-card');
+  var column = card.closest('.todo').id;
+  var value = card.querySelector('.task-content').textContent;
+  
+  if (confirm('Are you sure you want to delete this task?')) {
+    var index = data[column].indexOf(value);
+    if (index > -1) {
+      data[column].splice(index, 1);
+    }
+    
+    dataObjectUpdated();
+    card.remove();
   }
-  dataObjectUpdated();
-
-  parent.removeChild(item);
 }
 
+// Complete/Move item
 function completeItem() {
-  var item = this.parentNode.parentNode;
-  var parent = item.parentNode;
-  var id = parent.id;
-  var value = item.innerText;
-
-  if (id === 'todo') {
-    data.todo.splice(data.todo.indexOf(value), 1);
-    data.completed.push(value);
-  } else {
-    data.completed.splice(data.completed.indexOf(value), 1);
-    data.todo.push(value);
+  var card = this.closest('.task-card');
+  var column = card.closest('.todo').id;
+  var value = card.querySelector('.task-content').textContent;
+  
+  // Remove from current column
+  var index = data[column].indexOf(value);
+  if (index > -1) {
+    data[column].splice(index, 1);
   }
+  
+  // Determine target column
+  var targetColumn;
+  if (column === 'completed') {
+    targetColumn = 'todo';
+  } else if (column === 'todo') {
+    targetColumn = 'ongoing';
+  } else {
+    targetColumn = 'completed';
+  }
+  
+  // Add to target column
+  data[targetColumn].push(value);
   dataObjectUpdated();
-
-  // Check if the item should be added to the completed list or to re-added to the todo list
-  var target = (id === 'todo') ? document.getElementById('completed'):document.getElementById('todo');
-
-  parent.removeChild(item);
-  target.insertBefore(item, target.childNodes[0]);
+  
+  // Re-render
+  renderTodoList();
 }
 
-// Adds a new item to the todo list
-function addItemToDOM(text, completed) {
-  var list = (completed) ? document.getElementById('completed'):document.getElementById('todo');
-
-  var item = document.createElement('li');
-  item.innerText = text;
-
-  var buttons = document.createElement('div');
-  buttons.classList.add('buttons');
-
-  var remove = document.createElement('button');
-  remove.classList.add('remove');
-  remove.innerHTML = removeSVG;
-
-  // Add click event for removing the item
-  remove.addEventListener('click', removeItem);
-
-  var complete = document.createElement('button');
-  complete.classList.add('complete');
-  complete.innerHTML = completeSVG;
-
-  // Add click event for completing the item
-  complete.addEventListener('click', completeItem);
-
-  buttons.appendChild(remove);
-  buttons.appendChild(complete);
-  item.appendChild(buttons);
-
-  list.insertBefore(item, list.childNodes[0]);
+// Edit item
+function editItem() {
+  var card = this.closest('.task-card');
+  var content = card.querySelector('.task-content').textContent;
+  
+  currentEditId = card.dataset.taskId;
+  currentEditColumn = card.closest('.todo').id;
+  
+  document.getElementById('edit-input').value = content;
+  document.getElementById('edit-modal').classList.add('show');
+  document.getElementById('edit-input').focus();
 }
+
+// Close modal
+function closeModal() {
+  document.getElementById('edit-modal').classList.remove('show');
+  currentEditId = null;
+  currentEditColumn = null;
+}
+
+// Save edit
+function saveEdit() {
+  var newValue = document.getElementById('edit-input').value.trim();
+  if (!newValue) return;
+  
+  if (currentEditColumn) {
+    var cards = document.querySelectorAll('.task-card');
+    cards.forEach(function(card) {
+      if (card.dataset.taskId === currentEditId && card.closest('.todo').id === currentEditColumn) {
+        var oldValue = card.querySelector('.task-content').textContent;
+        var index = data[currentEditColumn].indexOf(oldValue);
+        
+        if (index > -1) {
+          data[currentEditColumn][index] = newValue;
+          card.querySelector('.task-content').textContent = newValue;
+          dataObjectUpdated();
+        }
+      }
+    });
+  }
+  
+  closeModal();
+}
+
+// Toggle selection
+function toggleSelection(e) {
+  if (e.target.classList.contains('task-checkbox')) {
+    var card = this.closest('.task-card');
+    var checkbox = e.target;
+    if (checkbox.checked) {
+      card.classList.add('selected');
+    } else {
+      card.classList.remove('selected');
+    }
+  }
+}
+
+// Drag and Drop handlers
+function handleDragStart(e) {
+  draggedItem = this;
+  draggedFromColumn = this.closest('.todo').id;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', this.dataset.taskId);
+}
+
+function handleDragEnd(e) {
+  this.classList.remove('dragging');
+  draggedItem = null;
+  draggedFromColumn = null;
+  
+  // Remove drag-over class from all columns
+  document.querySelectorAll('.todo').forEach(function(col) {
+    col.classList.remove('drag-over');
+  });
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  this.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  this.classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  this.classList.remove('drag-over');
+  
+  if (!draggedItem) return;
+  
+  var toColumn = this.id;
+  var fromColumn = draggedFromColumn;
+  var value = draggedItem.querySelector('.task-content').textContent;
+  
+  if (fromColumn !== toColumn) {
+    // Remove from source
+    var index = data[fromColumn].indexOf(value);
+    if (index > -1) {
+      data[fromColumn].splice(index, 1);
+    }
+    
+    // Add to target
+    data[toColumn].push(value);
+    dataObjectUpdated();
+    
+    // Re-render
+    renderTodoList();
+  }
+}
+
+// Create a unique ID
+function generateId() {
+  return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+// Add item to DOM as a card
+function addItemToDOM(text, column, completed) {
+  var container = document.getElementById(column);
+  
+  var card = document.createElement('div');
+  card.classList.add('task-card');
+  card.dataset.taskId = generateId();
+  card.draggable = true;
+  
+  // Card header with checkbox and content
+  var header = document.createElement('div');
+  header.classList.add('task-card-header');
+  
+  var checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.classList.add('task-checkbox');
+  
+  var content = document.createElement('div');
+  content.classList.add('task-content');
+  content.textContent = text;
+  
+  header.appendChild(checkbox);
+  header.appendChild(content);
+  
+  // Card footer with action buttons
+  var footer = document.createElement('div');
+  footer.classList.add('task-card-footer');
+  
+  // Edit button
+  var editBtn = document.createElement('button');
+  editBtn.classList.add('card-btn', 'edit');
+  editBtn.innerHTML = '<i data-lucide="edit-2" class="icon"></i>';
+  editBtn.title = 'Edit';
+  editBtn.addEventListener('click', editItem);
+  
+  // Complete/Move button
+  var completeBtn = document.createElement('button');
+  completeBtn.classList.add('card-btn', 'complete');
+  var iconName = column === 'completed' ? 'rotate-ccw' : (column === 'todo' ? 'play' : 'check');
+  completeBtn.innerHTML = '<i data-lucide="' + iconName + '" class="icon"></i>';
+  completeBtn.title = column === 'completed' ? 'Move to Default' : (column === 'todo' ? 'Start' : 'Complete');
+  completeBtn.addEventListener('click', completeItem);
+  
+  // Delete button
+  var deleteBtn = document.createElement('button');
+  deleteBtn.classList.add('card-btn', 'delete');
+  deleteBtn.innerHTML = '<i data-lucide="trash-2" class="icon"></i>';
+  deleteBtn.title = 'Delete';
+  deleteBtn.addEventListener('click', removeItem);
+  
+  footer.appendChild(editBtn);
+  footer.appendChild(completeBtn);
+  footer.appendChild(deleteBtn);
+  
+  card.appendChild(header);
+  card.appendChild(footer);
+  
+  // Add event listeners
+  card.addEventListener('click', toggleSelection);
+  card.addEventListener('dragstart', handleDragStart);
+  card.addEventListener('dragend', handleDragEnd);
+  
+  container.appendChild(card);
+}
+
+// Setup drop zones
+var columns = ['todo', 'ongoing', 'completed'];
+columns.forEach(function(columnId) {
+  var column = document.getElementById(columnId);
+  column.addEventListener('dragover', handleDragOver);
+  column.addEventListener('dragleave', handleDragLeave);
+  column.addEventListener('drop', handleDrop);
+});
