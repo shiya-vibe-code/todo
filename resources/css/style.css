@@ -84,172 +84,376 @@ header button {
   -moz-appearance: none;
 }
 
-header button svg {
-  width: 16px;
-  height: 16px;
-
+header button .icon {
+  width: 20px;
+  height: 20px;
+  color: #25b99a;
   position: absolute;
   top: 50%;
   left: 50%;
-
-  margin: -8px 0 0 -8px;
+  transform: translate(-50%, -50%);
 }
 
-header button svg .fill {
-  fill: #25b99a;
+/* Toolbar Styles */
+.toolbar {
+  width: 100%;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  margin-top: 80px;
+  box-shadow: 0px 1px 2px rgba(44, 62, 80, 0.10);
 }
 
+.toolbar-left {
+  flex: 1;
+}
+
+.search-box {
+  position: relative;
+  max-width: 300px;
+}
+
+.search-box .icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #999;
+}
+
+.search-box input {
+  width: 100%;
+  height: 40px;
+  padding: 0 15px 0 40px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-box input:focus {
+  border-color: #25b99a;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-group select {
+  height: 40px;
+  padding: 0 15px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  background: #fff;
+}
+
+.toolbar-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.toolbar-btn:hover {
+  background: #f5f5f5;
+  border-color: #25b99a;
+}
+
+.toolbar-btn .icon {
+  width: 18px;
+  height: 18px;
+  color: #666;
+}
+
+.toolbar-btn:hover .icon {
+  color: #25b99a;
+}
+
+/* Container and Columns */
 .container {
   width: 100%;
-  float: left;
   padding: 15px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
 }
 
-ul.todo {
-  width: 100%;
-  float: left;
+.task-column {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 15px;
+  min-height: 300px;
 }
 
-ul.todo li {
-  width: 100%;
-  min-height: 50px;
-  float: left;
-  font-size: 14px;
-  font-weight: 500;
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
   color: #444;
-  line-height: 22px;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #e0e0e0;
+}
 
+.column-title .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.task-column[data-status="default"] .column-title {
+  color: #5c6bc0;
+  border-color: #5c6bc0;
+}
+
+.task-column[data-status="ongoing"] .column-title {
+  color: #ffa726;
+  border-color: #ffa726;
+}
+
+.task-column[data-status="done"] .column-title {
+  color: #66bb6a;
+  border-color: #66bb6a;
+}
+
+.count {
+  margin-left: auto;
+  background: rgba(0,0,0,0.1);
+  color: #666;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+/* Card Styles */
+.todo {
+  min-height: 200px;
+}
+
+.todo.drag-over {
+  background: rgba(37, 185, 154, 0.1);
+  border-radius: 8px;
+}
+
+.task-card {
   background: #fff;
-  border-radius: 5px;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 12px;
+  box-shadow: 0px 1px 3px rgba(44, 62, 80, 0.15);
+  cursor: grab;
+  transition: all 0.2s ease;
   position: relative;
-  box-shadow: 0px 1px 2px rgba(44, 62, 80, 0.10);
-  margin: 0 0 10px 0;
-  padding: 14px 100px 14px 14px;
+}
+
+.task-card:hover {
+  box-shadow: 0px 3px 8px rgba(44, 62, 80, 0.2);
+  transform: translateY(-2px);
+}
+
+.task-card.dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.task-card.selected {
+  border: 2px solid #25b99a;
+  background: #f0faf8;
+}
+
+.task-card-header {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.task-checkbox {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  margin-top: 2px;
+  cursor: pointer;
+  accent-color: #25b99a;
+}
+
+.task-content {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #444;
   word-break: break-word;
 }
 
-ul.todo li:last-of-type {
-  margin: 0;
+.task-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
 }
 
-ul.todo li .buttons {
-  width: 100px;
-  height: 50px;
-
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-
-ul.todo li .buttons button {
-  width: 50px;
-  height: 50px;
-  float: left;
-  background: none;
-  position: relative;
-  border: 0px;
-  box-shadow: none;
-  outline: none;
+.card-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   cursor: pointer;
-
-  -webkit-appearance: none;
-  -moz-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
 }
 
-ul.todo li .buttons button:last-of-type:before {
-  content: '';
-  width: 1px;
-  height: 30px;
-  background: #edf0f1;
-
-  position: absolute;
-  top: 10px;
-  left: 0;
+.card-btn:hover {
+  background: #f5f5f5;
 }
 
-ul.todo li .buttons button svg {
-  width: 22px;
-  height: 22px;
-
-  position: absolute;
-  top: 50%;
-  left: 50%;
-
-  margin: -11px 0 0 -11px;
+.card-btn .icon {
+  width: 16px;
+  height: 16px;
 }
 
-ul.todo li .buttons button.complete svg {
-  border-radius: 11px;
-  border: 1.5px solid #25b99a;
-
-  transition: background 0.2s ease;
+.card-btn.edit .icon {
+  color: #5c6bc0;
 }
 
-ul.todo#completed li .buttons button.complete svg {
-  background: #25b99a;
-  border: 0px;
+.card-btn.delete .icon {
+  color: #e85656;
 }
 
-ul.todo:not(#completed) li .buttons button.complete:hover svg {
-  background: rgba(37, 185, 154, 0.75);
+.card-btn.complete .icon {
+  color: #66bb6a;
 }
 
-ul.todo:not(#completed) li .buttons button.complete:hover svg .fill {
-  fill: #fff;
+.card-btn.move .icon {
+  color: #ffa726;
 }
 
-ul.todo#completed li .buttons button.complete svg .fill {
-  fill: #fff;
-}
-
-ul.todo li .buttons button svg .fill {
-  transition: fill 0.2s ease;
-}
-
-ul.todo li .buttons button.remove svg .fill {
-  fill: #c0cecb;
-}
-
-ul.todo li .buttons button.remove:hover svg .fill {
-  fill: #e85656;
-}
-
-ul.todo li .buttons button.complete svg .fill {
-  fill: #25b99a;
-}
-
-ul.todo#completed {
-  position: relative;
-  padding: 60px 0 0 0;
-}
-
-ul.todo#completed:before {
-  content: '';
-  width: 150px;
-  height: 1px;
-  background: #d8e5e0;
-
-  position: absolute;
-  top: 30px;
-  left: 50%;
-
-  margin: 0 0 0 -75px;
-}
-
-ul.todo#todo:empty:after {
-  content: 'You have nothing to-do!';
-  margin: 15px 0 0 0;
-}
-
-ul.todo#completed:empty:after {
-  content: 'You have yet to complete any tasks.';
-}
-
-ul.todo#todo:after,
-ul.todo#completed:after {
-  width: 100%;
+/* Empty State */
+.todo:empty:after {
+  content: 'No tasks here';
   display: block;
   text-align: center;
-  font-size: 12px;
+  font-size: 14px;
   color: #aaa;
+  padding: 40px 20px;
+}
+
+/* Modal Styles */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-content {
+  background: #fff;
+  border-radius: 10px;
+  padding: 25px;
+  width: 90%;
+  max-width: 400px;
+  box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content h3 {
+  font-size: 18px;
+  margin-bottom: 15px;
+  color: #444;
+}
+
+.modal-content input {
+  width: 100%;
+  height: 45px;
+  padding: 0 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 20px;
+  outline: none;
+}
+
+.modal-content input:focus {
+  border-color: #25b99a;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-secondary, .btn-primary {
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.btn-secondary {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.btn-secondary:hover {
+  background: #e0e0e0;
+}
+
+.btn-primary {
+  background: #25b99a;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #1e9c82;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+  
+  .toolbar {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .toolbar-left, .toolbar-right {
+    width: 100%;
+  }
+  
+  .search-box {
+    max-width: 100%;
+  }
 }
