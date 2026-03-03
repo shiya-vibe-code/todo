@@ -1,12 +1,18 @@
 
 var data = (localStorage.getItem('todoList')) ? JSON.parse(localStorage.getItem('todoList')):{
   todo: [],
+  ongoing: [],
   completed: []
 };
 
-// Remove and complete icons in SVG format
-var removeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect class="noFill" width="22" height="22"/><g><g><path class="fill" d="M16.1,3.6h-1.9V3.3c0-1.3-1-2.3-2.3-2.3h-1.7C8.9,1,7.8,2,7.8,3.3v0.2H5.9c-1.3,0-2.3,1-2.3,2.3v1.3c0,0.5,0.4,0.9,0.9,1v10.5c0,1.3,1,2.3,2.3,2.3h8.5c1.3,0,2.3-1,2.3-2.3V8.2c0.5-0.1,0.9-0.5,0.9-1V5.9C18.4,4.6,17.4,3.6,16.1,3.6z M9.1,3.3c0-0.6,0.5-1.1,1.1-1.1h1.7c0.6,0,1.1,0.5,1.1,1.1v0.2H9.1V3.3z M16.3,18.7c0,0.6-0.5,1.1-1.1,1.1H6.7c-0.6,0-1.1-0.5-1.1-1.1V8.2h10.6V18.7z M17.2,7H4.8V5.9c0-0.6,0.5-1.1,1.1-1.1h10.2c0.6,0,1.1,0.5,1.1,1.1V7z"/></g><g><g><path class="fill" d="M11,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6s0.6,0.3,0.6,0.6v6.8C11.6,17.7,11.4,18,11,18z"/></g><g><path class="fill" d="M8,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C8.7,17.7,8.4,18,8,18z"/></g><g><path class="fill" d="M14,18c-0.4,0-0.6-0.3-0.6-0.6v-6.8c0-0.4,0.3-0.6,0.6-0.6c0.4,0,0.6,0.3,0.6,0.6v6.8C14.6,17.7,14.3,18,14,18z"/></g></g></g></svg>';
-var completeSVG = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 22 22" style="enable-background:new 0 0 22 22;" xml:space="preserve"><rect y="0" class="noFill" width="22" height="22"/><g><path class="fill" d="M9.7,14.4L9.7,14.4c-0.2,0-0.4-0.1-0.5-0.2l-2.7-2.7c-0.3-0.3-0.3-0.8,0-1.1s0.8-0.3,1.1,0l2.1,2.1l4.8-4.8c0.3-0.3,0.8-0.3,1.1,0s0.3,0.8,0,1.1l-5.3,5.3C10.1,14.3,9.9,14.4,9.7,14.4z"/></g></svg>';
+// Global variables for edit functionality
+var currentEditItem = null;
+var currentEditValue = null;
+
+// Initialize Lucide icons after DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+  lucide.createIcons();
+});
 
 renderTodoList();
 
@@ -35,16 +41,21 @@ function addItem (value) {
 }
 
 function renderTodoList() {
-  if (!data.todo.length && !data.completed.length) return;
+  if (!data.todo.length && !data.ongoing.length && !data.completed.length) return;
 
   for (var i = 0; i < data.todo.length; i++) {
     var value = data.todo[i];
-    addItemToDOM(value);
+    addItemToDOM(value, 'todo');
   }
 
-  for (var j = 0; j < data.completed.length; j++) {
-    var value = data.completed[j];
-    addItemToDOM(value, true);
+  for (var j = 0; j < data.ongoing.length; j++) {
+    var value = data.ongoing[j];
+    addItemToDOM(value, 'ongoing');
+  }
+
+  for (var k = 0; k < data.completed.length; k++) {
+    var value = data.completed[k];
+    addItemToDOM(value, 'completed');
   }
 }
 
@@ -60,6 +71,8 @@ function removeItem() {
 
   if (id === 'todo') {
     data.todo.splice(data.todo.indexOf(value), 1);
+  } else if (id === 'ongoing') {
+    data.ongoing.splice(data.ongoing.indexOf(value), 1);
   } else {
     data.completed.splice(data.completed.indexOf(value), 1);
   }
@@ -68,7 +81,27 @@ function removeItem() {
   parent.removeChild(item);
 }
 
-function completeItem() {
+function moveToOngoing() {
+  var item = this.parentNode.parentNode;
+  var parent = item.parentNode;
+  var id = parent.id;
+  var value = item.innerText;
+
+  if (id === 'todo') {
+    data.todo.splice(data.todo.indexOf(value), 1);
+    data.ongoing.push(value);
+  } else if (id === 'completed') {
+    data.completed.splice(data.completed.indexOf(value), 1);
+    data.ongoing.push(value);
+  }
+  dataObjectUpdated();
+
+  var target = document.getElementById('ongoing');
+  parent.removeChild(item);
+  target.insertBefore(item, target.childNodes[0]);
+}
+
+function moveToCompleted() {
   var item = this.parentNode.parentNode;
   var parent = item.parentNode;
   var id = parent.id;
@@ -77,46 +110,229 @@ function completeItem() {
   if (id === 'todo') {
     data.todo.splice(data.todo.indexOf(value), 1);
     data.completed.push(value);
-  } else {
+  } else if (id === 'ongoing') {
+    data.ongoing.splice(data.ongoing.indexOf(value), 1);
+    data.completed.push(value);
+  }
+  dataObjectUpdated();
+
+  var target = document.getElementById('completed');
+  parent.removeChild(item);
+  target.insertBefore(item, target.childNodes[0]);
+}
+
+function moveToDefault() {
+  var item = this.parentNode.parentNode;
+  var parent = item.parentNode;
+  var id = parent.id;
+  var value = item.innerText;
+
+  if (id === 'ongoing') {
+    data.ongoing.splice(data.ongoing.indexOf(value), 1);
+    data.todo.push(value);
+  } else if (id === 'completed') {
     data.completed.splice(data.completed.indexOf(value), 1);
     data.todo.push(value);
   }
   dataObjectUpdated();
 
-  // Check if the item should be added to the completed list or to re-added to the todo list
-  var target = (id === 'todo') ? document.getElementById('completed'):document.getElementById('todo');
-
+  var target = document.getElementById('todo');
   parent.removeChild(item);
   target.insertBefore(item, target.childNodes[0]);
 }
 
+// Edit functionality
+function editItem() {
+  currentEditItem = this.parentNode.parentNode;
+  currentEditValue = currentEditItem.innerText;
+  
+  document.getElementById('edit-input').value = currentEditValue;
+  document.getElementById('edit-modal').style.display = 'block';
+}
+
+// Search functionality
+function searchTasks() {
+  var searchTerm = document.getElementById('search').value.toLowerCase();
+  var allItems = document.querySelectorAll('ul.todo li');
+  
+  allItems.forEach(function(item) {
+    var text = item.innerText.toLowerCase();
+    if (text.includes(searchTerm)) {
+      item.style.display = 'block';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+
+// Batch delete functionality
+function batchDelete() {
+  // For simplicity, we'll clear all tasks
+  if (confirm('Are you sure you want to delete all tasks?')) {
+    data.todo = [];
+    data.ongoing = [];
+    data.completed = [];
+    dataObjectUpdated();
+    
+    // Clear all lists
+    document.getElementById('todo').innerHTML = '';
+    document.getElementById('ongoing').innerHTML = '';
+    document.getElementById('completed').innerHTML = '';
+  }
+}
+
+// Clear completed functionality
+function clearCompleted() {
+  if (confirm('Are you sure you want to clear all completed tasks?')) {
+    data.completed = [];
+    dataObjectUpdated();
+    document.getElementById('completed').innerHTML = '';
+  }
+}
+
 // Adds a new item to the todo list
-function addItemToDOM(text, completed) {
-  var list = (completed) ? document.getElementById('completed'):document.getElementById('todo');
+function addItemToDOM(text, group) {
+  var list = document.getElementById(group);
 
   var item = document.createElement('li');
   item.innerText = text;
+  item.draggable = true;
+  
+  // Drag and drop functionality
+  item.addEventListener('dragstart', function(e) {
+    e.dataTransfer.setData('text/plain', text);
+    e.dataTransfer.setData('sourceGroup', group);
+  });
 
   var buttons = document.createElement('div');
   buttons.classList.add('buttons');
 
+  var edit = document.createElement('button');
+  edit.classList.add('edit');
+  edit.innerHTML = '<i class="lucide edit-2"></i>';
+  edit.addEventListener('click', editItem);
+
   var remove = document.createElement('button');
   remove.classList.add('remove');
-  remove.innerHTML = removeSVG;
-
-  // Add click event for removing the item
+  remove.innerHTML = '<i class="lucide trash-2"></i>';
   remove.addEventListener('click', removeItem);
 
-  var complete = document.createElement('button');
-  complete.classList.add('complete');
-  complete.innerHTML = completeSVG;
+  var status = document.createElement('button');
+  status.classList.add('complete');
+  
+  if (group === 'todo') {
+    status.innerHTML = '<i class="lucide play"></i>';
+    status.addEventListener('click', moveToOngoing);
+  } else if (group === 'ongoing') {
+    status.innerHTML = '<i class="lucide check"></i>';
+    status.addEventListener('click', moveToCompleted);
+  } else {
+    status.innerHTML = '<i class="lucide refresh-cw"></i>';
+    status.addEventListener('click', moveToDefault);
+  }
 
-  // Add click event for completing the item
-  complete.addEventListener('click', completeItem);
-
+  buttons.appendChild(edit);
   buttons.appendChild(remove);
-  buttons.appendChild(complete);
+  buttons.appendChild(status);
   item.appendChild(buttons);
 
   list.insertBefore(item, list.childNodes[0]);
 }
+
+// Drag and drop functionality
+document.querySelectorAll('ul.todo').forEach(function(list) {
+  list.addEventListener('dragover', function(e) {
+    e.preventDefault();
+  });
+  
+  list.addEventListener('drop', function(e) {
+    e.preventDefault();
+    var text = e.dataTransfer.getData('text/plain');
+    var sourceGroup = e.dataTransfer.getData('sourceGroup');
+    var targetGroup = this.id;
+    
+    // Remove from source group
+    if (sourceGroup === 'todo') {
+      data.todo.splice(data.todo.indexOf(text), 1);
+    } else if (sourceGroup === 'ongoing') {
+      data.ongoing.splice(data.ongoing.indexOf(text), 1);
+    } else {
+      data.completed.splice(data.completed.indexOf(text), 1);
+    }
+    
+    // Add to target group
+    if (targetGroup === 'todo') {
+      data.todo.push(text);
+    } else if (targetGroup === 'ongoing') {
+      data.ongoing.push(text);
+    } else {
+      data.completed.push(text);
+    }
+    
+    dataObjectUpdated();
+    
+    // Re-render the lists
+    document.getElementById('todo').innerHTML = '';
+    document.getElementById('ongoing').innerHTML = '';
+    document.getElementById('completed').innerHTML = '';
+    renderTodoList();
+  });
+});
+
+// Modal functionality
+var modal = document.getElementById('edit-modal');
+var span = document.getElementsByClassName('close')[0];
+
+span.onclick = function() {
+  modal.style.display = 'none';
+}
+
+window.onclick = function(event) {
+  if (event.target == modal) {
+    modal.style.display = 'none';
+  }
+}
+
+// Save edit functionality
+document.getElementById('save-edit').addEventListener('click', function() {
+  var newText = document.getElementById('edit-input').value;
+  if (newText && currentEditItem && currentEditValue) {
+    // Update data object
+    var parent = currentEditItem.parentNode;
+    var parentId = parent.id;
+    
+    if (parentId === 'todo') {
+      var index = data.todo.indexOf(currentEditValue);
+      if (index !== -1) {
+        data.todo[index] = newText;
+      }
+    } else if (parentId === 'ongoing') {
+      var index = data.ongoing.indexOf(currentEditValue);
+      if (index !== -1) {
+        data.ongoing[index] = newText;
+      }
+    } else if (parentId === 'completed') {
+      var index = data.completed.indexOf(currentEditValue);
+      if (index !== -1) {
+        data.completed[index] = newText;
+      }
+    }
+    
+    dataObjectUpdated();
+    
+    // Update DOM
+    currentEditItem.innerText = newText;
+    
+    // Close modal
+    modal.style.display = 'none';
+    
+    // Reset variables
+    currentEditItem = null;
+    currentEditValue = null;
+  }
+});
+
+// Add event listeners for toolbar buttons
+document.getElementById('batch-delete').addEventListener('click', batchDelete);
+document.getElementById('clear-completed').addEventListener('click', clearCompleted);
+document.getElementById('search').addEventListener('input', searchTasks);

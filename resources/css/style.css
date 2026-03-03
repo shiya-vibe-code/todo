@@ -2,7 +2,7 @@
 
 body {
   background: #edf0f1;
-  padding: 80px 0 0 0;
+  padding: 160px 0 0 0;
 }
 
 body, input, button {
@@ -15,7 +15,7 @@ body, input, button {
 
 header {
   width: 100%;
-  height: 80px;
+  height: 140px;
 
   position: fixed;
   padding: 15px;
@@ -29,7 +29,71 @@ header {
   border-bottom-left-radius: 10px;
 }
 
-header input {
+header .toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+header .search-container {
+  position: relative;
+  flex: 1;
+  margin-right: 15px;
+}
+
+header .search-container input {
+  width: 100%;
+  height: 40px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 400;
+  text-indent: 18px;
+  padding: 0 40px 0 0;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  border: 0px;
+  box-shadow: none;
+  outline: none;
+}
+
+header .search-container i {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  color: #fff;
+  font-size: 18px;
+}
+
+header .toolbar-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+header .toolbar-buttons button {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 0px;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  color: #fff;
+  font-size: 18px;
+  transition: background 0.2s ease;
+}
+
+header .toolbar-buttons button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+header .add-task {
+  position: relative;
+}
+
+header .add-task input {
   width: 100%;
   height: 50px;
   float: left;
@@ -43,9 +107,6 @@ header input {
   border: 0px;
   box-shadow: none;
   outline: none;
-
-  -webkit-appearance: none;
-  -moz-appearance: none;
 }
 
 header input::-webkit-input-placeholder {
@@ -64,13 +125,13 @@ header input:-ms-input-placeholder {
   color: rgba(255, 255, 255, 0.75);
 }
 
-header button {
+header .add-task button {
   width: 50px;
   height: 50px;
 
   position:absolute;
-  top:15px;
-  right:15px;
+  top:0;
+  right:0;
   z-index:2;
 
   border-radius: 25px;
@@ -79,9 +140,11 @@ header button {
   box-shadow: none;
   outline: none;
   cursor: pointer;
-
-  -webkit-appearance: none;
-  -moz-appearance: none;
+  color: #25b99a;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 header button svg {
@@ -99,15 +162,89 @@ header button svg .fill {
   fill: #25b99a;
 }
 
+/* Lucide icons styles */
+.lucide {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.lucide.edit-2 {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.trash-2 {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.play {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.check {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.refresh-cw {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.search {
+  width: 18px;
+  height: 18px;
+}
+
+.lucide.plus {
+  width: 18px;
+  height: 18px;
+}
+
 .container {
   width: 100%;
   float: left;
   padding: 15px;
 }
 
+.task-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.task-group {
+  background: #fff;
+  border-radius: 10px;
+  padding: 15px;
+  box-shadow: 0px 2px 4px rgba(44, 62, 80, 0.10);
+}
+
+.task-group h2 {
+  font-size: 18px;
+  font-weight: 500;
+  color: #444;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #edf0f1;
+}
+
 ul.todo {
   width: 100%;
   float: left;
+}
+
+ul.todo.cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
 
 ul.todo li {
@@ -124,8 +261,14 @@ ul.todo li {
   position: relative;
   box-shadow: 0px 1px 2px rgba(44, 62, 80, 0.10);
   margin: 0 0 10px 0;
-  padding: 14px 100px 14px 14px;
+  padding: 14px 120px 14px 14px;
   word-break: break-word;
+  transition: transform 0.2s ease;
+}
+
+ul.todo li:hover {
+  transform: translateY(-2px);
+  box-shadow: 0px 3px 6px rgba(44, 62, 80, 0.15);
 }
 
 ul.todo li:last-of-type {
@@ -133,7 +276,7 @@ ul.todo li:last-of-type {
 }
 
 ul.todo li .buttons {
-  width: 100px;
+  width: 120px;
   height: 50px;
 
   position: absolute;
@@ -142,7 +285,7 @@ ul.todo li .buttons {
 }
 
 ul.todo li .buttons button {
-  width: 50px;
+  width: 40px;
   height: 50px;
   float: left;
   background: none;
@@ -151,9 +294,11 @@ ul.todo li .buttons button {
   box-shadow: none;
   outline: none;
   cursor: pointer;
-
-  -webkit-appearance: none;
-  -moz-appearance: none;
+  color: #999;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 ul.todo li .buttons button:last-of-type:before {
@@ -167,35 +312,89 @@ ul.todo li .buttons button:last-of-type:before {
   left: 0;
 }
 
-ul.todo li .buttons button svg {
-  width: 22px;
-  height: 22px;
-
-  position: absolute;
-  top: 50%;
-  left: 50%;
-
-  margin: -11px 0 0 -11px;
+ul.todo li .buttons button.edit:hover {
+  color: #25b99a;
 }
 
-ul.todo li .buttons button.complete svg {
-  border-radius: 11px;
-  border: 1.5px solid #25b99a;
-
-  transition: background 0.2s ease;
+ul.todo li .buttons button.remove:hover {
+  color: #e74c3c;
 }
 
-ul.todo#completed li .buttons button.complete svg {
+ul.todo li .buttons button.complete:hover {
+  color: #25b99a;
+}
+
+ul.todo#completed li .buttons button.complete {
+  color: #25b99a;
+}
+
+/* Modal styles */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: rgba(0,0,0,0.4);
+}
+
+.modal-content {
+  background-color: #fefefe;
+  margin: 15% auto;
+  padding: 20px;
+  border: 1px solid #888;
+  width: 80%;
+  max-width: 400px;
+  border-radius: 10px;
+  box-shadow: 0px 5px 15px rgba(0,0,0,0.3);
+}
+
+.modal-content h3 {
+  margin-top: 0;
+  color: #444;
+}
+
+.modal-content input {
+  width: 100%;
+  height: 40px;
+  margin: 10px 0;
+  padding: 0 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.modal-content button {
   background: #25b99a;
-  border: 0px;
+  color: #fff;
+  border: 0;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
 }
 
-ul.todo:not(#completed) li .buttons button.complete:hover svg {
-  background: rgba(37, 185, 154, 0.75);
+.modal-content button:hover {
+  background: #1e9b80;
 }
 
-ul.todo:not(#completed) li .buttons button.complete:hover svg .fill {
-  fill: #fff;
+.close {
+  color: #aaa;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus {
+  color: black;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 ul.todo#completed li .buttons button.complete svg .fill {
